@@ -272,3 +272,63 @@ function Bestiary.damage(id, ac)
    local _, highest = Estimate(high, id, kills)
    return low == 0 and 0 or lowest, highest
 end
+
+-- A range of numbers as text.
+local function Range(low, high)
+   return low == high and tostring(low) or string.format("%d-%d", low, high)
+end
+
+-- What the bestiary knows of the monster, as lines of text (the bestiary window and the tooltip
+-- of the map).  hp: the hit points of one in view, shown when the monster has been studied;
+-- brief leaves out the level it was first seen on and the kills.  Empty if it is not in it.
+function Bestiary.details(id, hp, brief)
+   local entry, data, lines = Entries()[id], ns.MonsterData[id], {}
+   if not entry or not data then return lines end
+   local format = string.format
+   if entry.lore then lines[#lines + 1] = "|cff40ff40" .. L["Lore complete"] .. "|r" end
+   if not brief then
+      lines[#lines + 1] = format(L["Lowest level seen: %d"], entry.level)
+      if entry.kills > 0 then lines[#lines + 1] = format(L["Killed: %d"], entry.kills) end
+   end
+   local low, high = Bestiary.health(id)
+   if entry.lore and hp then
+      lines[#lines + 1] = format(L["Health: %d of %d.  Armor class: %d"], math.max(0, hp), high, Stats(id).armorclass)
+   elseif entry.lore then
+      lines[#lines + 1] = format(L["Health: %s.  Armor class: %d"], Range(low, high), Stats(id).armorclass)
+   else
+      lines[#lines + 1] = format(L["Health: about %s"], Range(low, high))
+   end
+   local toHit = Bestiary.toHit(id)
+   if toHit then lines[#lines + 1] = toHit end
+   if entry.hurt or entry.lore then
+      local nlow, nhigh = Bestiary.damage(id, 0)
+      lines[#lines + 1] = format(entry.lore and L["Damage: %s per hit without armor"] or L["Damage: about %s per hit without armor"], Range(nlow, nhigh))
+      local ac = G.c and G.c[K.AC] or 0
+      if ac > 0 then
+         local alow, ahigh = Bestiary.damage(id, ac)
+         if ahigh == 0 then
+            lines[#lines + 1] = L["Your armor stops it (unless it has tricks)"]
+         else
+            lines[#lines + 1] = format(L["With your armor: about %s"], Range(alow, ahigh))
+         end
+      end
+   elseif entry.blocked then
+      lines[#lines + 1] = format(L["Damage: less than %d, what your armor stopped"], entry.blocked)
+   else
+      lines[#lines + 1] = L["Damage: not known yet"]
+   end
+   local specials, hidden = Bestiary.specials(id)
+   if #specials > 0 then
+      lines[#lines + 1] = "|cffffd100" .. L["Special attacks"] .. "|r"
+      for _, name in ipairs(specials) do lines[#lines + 1] = "  " .. name end
+   end
+   local resists = Bestiary.resists(id)
+   if #resists > 0 then
+      lines[#lines + 1] = "|cffffd100" .. L["Not affected by"] .. "|r"
+      for _, name in ipairs(resists) do lines[#lines + 1] = "  " .. name end
+   end
+   if hidden or (#specials > 0 and data.attack == 12 and not entry.lore) then
+      lines[#lines + 1] = "|cff999999" .. L["It may have tricks you have yet to see."] .. "|r"
+   end
+   return lines
+end

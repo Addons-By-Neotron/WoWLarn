@@ -123,19 +123,15 @@ function window:UpdateList()
       button:SetShown(id ~= nil)
       if id then
          local name = ns.TitleCase(ns.MonsterData[id].name)
+         if ns.Bestiary.isKnown(id) then name = name .. " |TInterface\\RaidFrame\\ReadyCheck-Ready:0|t" end  -- (studied: lore complete)
          button.text:SetText((id == self.selected and "|cffffd100" or "") .. name)
       end
    end
 end
 
--- A range of numbers as text.
-local function Range(low, high)
-   return low == high and tostring(low) or format("%d-%d", low, high)
-end
-
 function window:Select(id)
    self.selected = id
-   local data, entry = ns.MonsterData[id], ns.Bestiary.entry(id)
+   local data = ns.MonsterData[id]
    local V = ns.Visuals
    local display = V.MonsterDisplay(id, 1)
    if display then
@@ -149,47 +145,7 @@ function window:Select(id)
    end
    self.name:SetText(ns.TitleCase(data.name))
 
-   local lines = {}
-   lines[#lines + 1] = format(L["Lowest level seen: %d"], entry.level)
-   if entry.kills > 0 then lines[#lines + 1] = format(L["Killed: %d"], entry.kills) end
-   local low, high = ns.Bestiary.health(id)
-   if entry.lore then
-      lines[#lines + 1] = format(L["Health: %s.  Armor class: %d"], Range(low, high), ns.MonsterData[id].armorclass)
-   else
-      lines[#lines + 1] = format(L["Health: about %s"], Range(low, high))
-   end
-   local toHit = ns.Bestiary.toHit(id)
-   if toHit then lines[#lines + 1] = toHit end
-   if entry.hurt or entry.lore then
-      local nlow, nhigh = ns.Bestiary.damage(id, 0)
-      lines[#lines + 1] = format(entry.lore and L["Damage: %s per hit without armor"] or L["Damage: about %s per hit without armor"], Range(nlow, nhigh))
-      local ac = G.c and G.c[K.AC] or 0
-      if ac > 0 then
-         local alow, ahigh = ns.Bestiary.damage(id, ac)
-         if ahigh == 0 then
-            lines[#lines + 1] = L["Your armor stops it (unless it has tricks)"]
-         else
-            lines[#lines + 1] = format(L["With your armor: about %s"], Range(alow, ahigh))
-         end
-      end
-   elseif entry.blocked then
-      lines[#lines + 1] = format(L["Damage: less than %d, what your armor stopped"], entry.blocked)
-   else
-      lines[#lines + 1] = L["Damage: not known yet"]
-   end
-   local specials, hidden = ns.Bestiary.specials(id)
-   if #specials > 0 then
-      lines[#lines + 1] = "|cffffd100" .. L["Special attacks"] .. "|r"
-      for _, name in ipairs(specials) do lines[#lines + 1] = "  " .. name end
-   end
-   local resists = ns.Bestiary.resists(id)
-   if #resists > 0 then
-      lines[#lines + 1] = "|cffffd100" .. L["Not affected by"] .. "|r"
-      for _, name in ipairs(resists) do lines[#lines + 1] = "  " .. name end
-   end
-   if hidden or (#specials > 0 and data.attack == 12 and not entry.lore) then
-      lines[#lines + 1] = "|cff999999" .. L["It may have tricks you have yet to see."] .. "|r"
-   end
+   local lines = ns.Bestiary.details(id)
    self.details:SetText(table.concat(lines, "\n"))
    self:Fit()
    self:UpdateList()

@@ -133,7 +133,10 @@ function map:Describe(x, y)
    end
    local monster = ns.Display.visibleMonster(x, y)
    if monster ~= 0 then
-      GameTooltip:SetText(G.monster[monster].name, 1, 0.3, 0.3)
+      GameTooltip:SetText(ns.TitleCase(G.monster[monster].name), 1, 0.3, 0.3)
+      -- what the bestiary knows of it (a mimic passes for what it looks like: its hit points are not told)
+      local hp = G.mon[x][y] == monster and G.hitp[x][y] or nil
+      for _, line in ipairs(ns.Bestiary.details(monster, hp, true)) do GameTooltip:AddLine(line, 1, 1, 1) end
       if G.wizard then
          for _, line in ipairs(ns.map3d.DebugLines(x, y)) do GameTooltip:AddLine(line, 0.7, 0.7, 0.7) end
       end
@@ -183,7 +186,11 @@ function map:EnableTooltips(frame)
          local cx, cy = GetCursorPosition()
          x, y = self:TileAt(cx / scale - frame:GetLeft(), frame:GetTop() - cy / scale)
       end
+      -- (drawn again when the monster on it is hurt, moves or is studied)
       local key = x and (x * 100 + y .. ":" .. G.level)
+      if x and x >= 1 and y >= 1 and x <= MAXX and y <= MAXY and G.mon[x][y] ~= 0 then
+         key = key .. ":" .. G.mon[x][y] .. ":" .. G.hitp[x][y] .. ":" .. tostring(ns.Bestiary.isKnown(G.mon[x][y]))
+      end
       if key == shown then return end
       shown = key
       if not x then
@@ -457,6 +464,16 @@ function map:Draw()
             ns.map3d:Sprite(effect.sprite, effect.dx, effect.dy, mx, my, TILE * 0.6)
          else
             ns.map3d:Effect(mx, my, TILE * 0.9, effect.glyph, effect.color or V.MISSILE_COLOR)
+         end
+      end
+   end
+   -- The health bars of the hurt monsters in view, over the top of their tiles.
+   for row = 1, rows do
+      for col = 1, cols do
+         local x, y = camX + col - 1, camY + row - 1
+         if x <= MAXX and y <= MAXY and G.know[x][y] ~= 0 and G.mon[x][y] ~= 0 then
+            local hurt = ns.map3d.Hurt(x, y)
+            if hurt then ns.map3d:HealthBar(self.offsetX + (col - 0.5) * TILE, self.offsetY + (row - 1) * TILE - 2, TILE * 0.7, hurt) end
          end
       end
    end

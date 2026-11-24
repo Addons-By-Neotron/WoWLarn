@@ -625,6 +625,37 @@ function map3d:SpriteOnFloor(path, dx, dy, tileX, tileY)
    self:Sprite(path, nx - sx, ny - sy, sx, sy - half * 0.8, half)
 end
 
+-- How much of its hit points the monster on (x, y) has left, when it is in view and hurt; nil if
+-- it is not (a mimic is measured by what it is, not what it looks like).
+function map3d.Hurt(x, y)
+   if ns.Display.visibleMonster(x, y) == 0 then return nil end
+   local stats = G.monster[G.mon[x][y]]
+   local full, hp = stats and stats.hitpoints or 0, G.hitp[x][y]
+   if full <= 0 or hp >= full then return nil end
+   return max(0, hp) / full
+end
+
+-- A health bar above everything (the effects layer), its top in the middle at (sx, sy), width wide.
+local BAR_BACK = { 0, 0, 0, 0.75 }
+local BAR_COLORS = { { 0.9, 0.1, 0.1 }, { 0.95, 0.75, 0.1 }, { 0.15, 0.85, 0.15 } }
+function map3d:HealthBar(sx, sy, width, fraction)
+   local layer = self.effects
+   local h = max(3, floor(width * 0.09 + 0.5))
+   local l, r, t, b = sx - width / 2, sx + width / 2, sy, sy + h
+   Quad(layer, BAR_BACK, l - 1, t - 1, r + 1, t - 1, r + 1, b + 1, l - 1, b + 1, nil, nil, 3)
+   local color = BAR_COLORS[fraction > 0.5 and 3 or fraction > 0.25 and 2 or 1]
+   local fill = l + width * fraction
+   if fill > l then Quad(layer, color, l, t, fill, t, fill, b, l, b, nil, nil, 4) end
+end
+
+-- The bars of the hurt monsters drawn in this pass of the 2.5D view: x, y, width and fraction, four
+-- numbers for each.
+local bars, barCount = {}, 0
+local function NoteBar(x, y, width, fraction)
+   bars[barCount + 1], bars[barCount + 2], bars[barCount + 3], bars[barCount + 4] = x, y, width, fraction
+   barCount = barCount + 4
+end
+
 function map3d:EndEffects()
    Finish(self.effects)
 end
@@ -983,6 +1014,8 @@ local function DrawTile(layers, x, y, ground)
       else
          Glyph(layers[ACTOR], V.MonsterGlyph(monster), V.MONSTER_COLOR, mx, my + TILE * 0.1 * scale, TILE * 0.9 * scale)
       end
+      local hurt = map3d.Hurt(x, y)
+      if hurt then NoteBar(mx, my - TILE * 1.15 * scale, TILE * 0.7 * scale, hurt) end
    elseif ghost then
       -- (drawn above)
    elseif object ~= 0 then
@@ -1278,6 +1311,7 @@ function map3d:Draw()
    self:StackRows(roundY)
 
    BeginModels(self.sharedLayer)
+   barCount = 0
    for row = 1, #self.layers do
       for _, layer in pairs(self.layers[row]) do
          layer:SetShown(row <= ROWS)
@@ -1329,6 +1363,7 @@ function map3d:Draw()
          end
       end
    end
+   for index = 1, barCount, 4 do self:HealthBar(bars[index], bars[index + 1], bars[index + 2], bars[index + 3]) end
    self:EndEffects()
    -- the player, in the row of the nearest tile
    do
