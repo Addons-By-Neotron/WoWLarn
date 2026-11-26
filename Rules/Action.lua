@@ -254,6 +254,7 @@ function Action.read()
    if not slot then return end
    local id = iven[slot]
    if id == K.OSCROLL then
+      if not ns.Magic.confirmScroll(ivenarg[slot]) then return end
       ns.Magic.readScroll(ivenarg[slot])
       iven[slot] = 0
    elseif id == K.OBOOK then

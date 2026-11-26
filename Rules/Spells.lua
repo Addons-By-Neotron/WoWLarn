@@ -169,6 +169,7 @@ local function GoDirectRun(spell, dam, str, delay, cshow, beam)
          if m == K.LUCIFER or (m >= K.DEMONLORD and rnd(100) < 10) then
             dx, dy = -dx, -dy
             Msg(L["The %s returns your puny missile!"], monster[m].name)
+            ns.Bestiary.special(m, m == K.LUCIFER and ns.Bestiary.RETURNS or ns.Bestiary.SOMETIMES_RETURNS)
          else
             if NoSpell(spell, m) then
                G.lasthx, G.lasthy = x, y
@@ -311,6 +312,7 @@ local function ConeDirect(spell, dam, str, delay, cshow)
          IfBlind(x, y)
          if m == K.LUCIFER or m >= K.DEMONLORD and rnd(100) < 10 then
             Msg(L["The %s shrugs off the cold."], G.monster[m].name)
+            ns.Bestiary.special(m, m == K.LUCIFER and ns.Bestiary.COLDPROOF or ns.Bestiary.SOMETIMES_RETURNS)
          elseif NoSpell(spell, m) then
             G.lasthx, G.lasthy = x, y
          else

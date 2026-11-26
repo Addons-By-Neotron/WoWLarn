@@ -305,6 +305,28 @@ function Magic.quaffPotion(pot)
    ui:Refresh("stats")  -- show new stats
 end
 
+-- FIX: not in the C. Before a known scroll of enchant weapon or armor is read: what it enchants is
+-- at +9 or more already, and a scroll that takes it to +10 or more almost always destroys it.
+-- False if the player would rather not read it.
+function Magic.confirmScroll(typ)
+   if (G.scrollknown[typ] or 0) == 0 then return true end  -- (the question would tell what it is)
+   local slots = {}
+   if typ == K.SENCHANTWEAP then
+      local slot = c[K.WIELD]
+      if slot ~= 0 and iven[slot] ~= K.OSCROLL and iven[slot] ~= K.OPOTION then slots[1] = slot end
+   elseif typ == K.SENCHANTARM then
+      if c[K.WEAR] ~= 0 then slots[#slots + 1] = c[K.WEAR] end
+      if c[K.SHIELD] ~= 0 then slots[#slots + 1] = c[K.SHIELD] end
+   end
+   for _, slot in ipairs(slots) do
+      if ivenarg[slot] >= 9 then
+         return ns.ui:YesNo(string.format(L["Your %s is +%d: another enchantment will most likely destroy it.  Read it anyway?"],
+            ns.StripArticle(ns.Tables.objectname[iven[slot]]), ivenarg[slot])) == "y"
+      end
+   end
+   return true
+end
+
 -- C: read_scroll(). The effect of reading scroll number typ.
 function Magic.readScroll(typ)
    local ui = ns.ui

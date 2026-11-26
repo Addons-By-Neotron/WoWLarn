@@ -56,11 +56,17 @@ local SPECIAL = {
    [101] = L["Dulls the weapon that hits it"],
    [102] = L["Turns into a dragon when badly hurt"],
    [103] = L["Multiplies"],
+   [104] = L["Turns back every directed spell"],
+   [105] = L["Shrugs off cone of cold"],
+   [106] = L["Sometimes turns back directed spells and cold"],
 }
 Bestiary.DULLS, Bestiary.METAMORPHS, Bestiary.MULTIPLIES = 101, 102, 103
+Bestiary.RETURNS, Bestiary.COLDPROOF, Bestiary.SOMETIMES_RETURNS = 104, 105, 106
 local PASSIVE = {
-   [K.RUSTMONSTER] = 101, [K.DISENCHANTRESS] = 101, [K.CUBE] = 101, [K.METAMORPH] = 102, [K.LEMMING] = 103,
+   [K.RUSTMONSTER] = { 101 }, [K.DISENCHANTRESS] = { 101 }, [K.CUBE] = { 101 }, [K.METAMORPH] = { 102 }, [K.LEMMING] = { 103 },
+   [K.LUCIFER] = { 104, 105 },
 }
+for id = K.DEMONLORD, K.LUCIFER - 1 do PASSIVE[id] = { 106 } end  -- (see Spells: one time in ten)
 
 -- The monster as it is in this game (the difficulty changes it), or as it is by default.
 local function Stats(id)
@@ -204,7 +210,7 @@ function Bestiary.specials(id)
    if entry and entry.lore then
       seenAttacks = {}
       if ns.MonsterData[id].attack > 0 then seenAttacks[ns.MonsterData[id].attack] = true end
-      if PASSIVE[id] then seenAttacks[PASSIVE[id]] = true end
+      for _, passive in ipairs(PASSIVE[id] or {}) do seenAttacks[passive] = true end
    end
    for attack in pairs(seenAttacks) do
       if not listed[SPECIAL[attack]] then  -- (two attacks can have the same name)

@@ -420,6 +420,7 @@ function Object.lookForObject()
          Msg(L["You destroy the scroll of %s."], T.scrollname[arg])
          Forget()
       elseif choice == "r" then
+         if not ns.Magic.confirmScroll(arg) then return end
          Forget()  -- destroy it
          ns.Magic.readScroll(arg)
       elseif choice == "t" then
